@@ -1,70 +1,71 @@
-# Passo a passo do projeto
-# Passo 1: Entrar no sistema da empresa 
-    # https://dlp.hashtagtreinamentos.com/python/intensivao/login
-
 import pyautogui
 import time
-
-# pyautogui.write -> escrever um texto
-# pyautogui.press -> apertar 1 tecla
-# pyautogui.click -> clicar em algum lugar da tela
-# pyautogui.hotkey -> combinação de teclas
-pyautogui.PAUSE = 0.3
-
-# abrir o navegador (chrome)
-pyautogui.press("win")
-pyautogui.write("chrome")
-pyautogui.press("enter")
-
-# entrar no link 
-pyautogui.write("https://dlp.hashtagtreinamentos.com/python/intensivao/login")
-pyautogui.press("enter")
-time.sleep(3)
-
-
-# Passo 2: Fazer login
-# selecionar o campo de email
-pyautogui.click(x=685, y=451)
-# escrever o seu email
-pyautogui.write("pythonimpressionador@gmail.com")
-pyautogui.press("tab") # passando pro próximo campo
-pyautogui.write("sua senha")
-pyautogui.click(x=955, y=638) # clique no botao de login
-time.sleep(3)
-
-# Passo 3: Importar a base de produtos pra cadastrar
 import pandas as pd
+import math
 
-tabela = pd.read_csv("produtos.csv")
+# ==========================================
+# CONFIGURAÇÕES GLOBAIS
+# ==========================================
+pyautogui.PAUSE = 0.3
+URL_SISTEMA = "https://dlp.hashtagtreinamentos.com/python/intensivao/login"
 
-print(tabela)
+# Coordenadas (Ajuste conforme sua tela usando o pegar_posicao.py)
+COORD_LOGIN = (685, 451)
+COORD_BOTAO_LOGIN = (955, 638)
+COORD_PRIMEIRO_CAMPO = (653, 294)
 
-# Passo 4: Cadastrar um produto
-for linha in tabela.index:
-    # clicar no campo de código
-    pyautogui.click(x=653, y=294)
-    # pegar da tabela o valor do campo que a gente quer preencher
-    codigo = tabela.loc[linha, "codigo"]
-    # preencher o campo
-    pyautogui.write(str(codigo))
-    # passar para o proximo campo
+# ==========================================
+# MÉTODOS (SERVICES)
+# ==========================================
+def iniciar_navegador(url):
+    """Abre o Chrome e acessa a URL fornecida."""
+    pyautogui.press("win")
+    pyautogui.write("chrome")
+    pyautogui.press("enter")
+    time.sleep(2)
+    pyautogui.write(url)
+    pyautogui.press("enter")
+    time.sleep(3)
+
+def realizar_login(email, senha):
+    """Executa o fluxo de autenticação."""
+    pyautogui.click(x=COORD_LOGIN[0], y=COORD_LOGIN[1])
+    pyautogui.write(email)
     pyautogui.press("tab")
-    # preencher o campo
-    pyautogui.write(str(tabela.loc[linha, "marca"]))
-    pyautogui.press("tab")
-    pyautogui.write(str(tabela.loc[linha, "tipo"]))
-    pyautogui.press("tab")
-    pyautogui.write(str(tabela.loc[linha, "categoria"]))
-    pyautogui.press("tab")
-    pyautogui.write(str(tabela.loc[linha, "preco_unitario"]))
-    pyautogui.press("tab")
-    pyautogui.write(str(tabela.loc[linha, "custo"]))
-    pyautogui.press("tab")
-    obs = tabela.loc[linha, "obs"]
-    if not pd.isna(obs):
-        pyautogui.write(str(tabela.loc[linha, "obs"]))
-    pyautogui.press("tab")
-    pyautogui.press("enter") # cadastra o produto (botao enviar)
-    # dar scroll de tudo pra cima
-    pyautogui.scroll(5000)
-    # Passo 5: Repetir o processo de cadastro até o fim
+    pyautogui.write(senha)
+    pyautogui.click(x=COORD_BOTAO_LOGIN[0], y=COORD_BOTAO_LOGIN[1])
+    time.sleep(3)
+
+def processar_cadastros(caminho_csv):
+    """Lê a base de dados e itera sobre os produtos, preenchendo o formulário dinamicamente."""
+    tabela = pd.read_csv(caminho_csv)
+
+    # Definimos a ordem exata das colunas do formulário
+    colunas_form = ["codigo", "marca", "tipo", "categoria", "preco_unitario", "custo"]
+
+    for linha in tabela.index:
+        pyautogui.click(x=COORD_PRIMEIRO_CAMPO[0], y=COORD_PRIMEIRO_CAMPO[1])
+
+        # Loop inteligente para preencher os campos contínuos
+        for coluna in colunas_form:
+            valor = str(tabela.loc[linha, coluna])
+            pyautogui.write(valor)
+            pyautogui.press("tab")
+
+        # Tratamento específico para o campo 'obs' que pode vir vazio (NaN no Pandas)
+        obs = tabela.loc[linha, "obs"]
+        if not pd.isna(obs):
+            pyautogui.write(str(obs))
+
+        # Envia o formulário e reseta a tela
+        pyautogui.press("tab")
+        pyautogui.press("enter")
+        pyautogui.scroll(5000) # Scroll positivo rola para cima
+
+# ==========================================
+# EXECUÇÃO PRINCIPAL
+# ==========================================
+if __name__ == "__main__":
+    iniciar_navegador(URL_SISTEMA)
+    realizar_login("peuvictor22@gmail.com", "123456")
+    processar_cadastros("produtos.csv")
